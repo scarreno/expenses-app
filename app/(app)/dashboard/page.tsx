@@ -56,7 +56,7 @@ export default async function DashboardPage({
         />
 
         <Button asChild>
-          <Link href="/">{dictionary.dashboard.actions.uploadReceipt}</Link>
+          <Link href="/upload">{dictionary.dashboard.actions.uploadReceipt}</Link>
         </Button>
       </PageHeaderActions>
 

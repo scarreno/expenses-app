@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
+import { APP_HOME_PATH } from "@/app/lib/auth/route-access";
 import { prisma } from "@/app/lib/database/prisma";
 
 export default async function OnboardingPage() {
@@ -18,5 +19,5 @@ export default async function OnboardingPage() {
     create: { id: userId },
   });
 
-  redirect("/");
+  redirect(APP_HOME_PATH);
 }

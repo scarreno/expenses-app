@@ -11,6 +11,7 @@ import { home } from "@/app/lib/i18n/dictionaries/es/home";
 import type { Dictionary } from "@/app/types/dictionary";
 import { businessTypes } from "@/app/lib/i18n/dictionaries/es/business-types";
 import { notifications } from "@/app/lib/i18n/dictionaries/es/notifications";
+import { marketing } from "@/app/lib/i18n/dictionaries/es/marketing";
 
 export const es: Dictionary = {
   common,
@@ -25,4 +26,5 @@ export const es: Dictionary = {
   home,
   businessTypes,
   notifications,
+  marketing,
 };

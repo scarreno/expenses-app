@@ -10,6 +10,7 @@ import { receipt } from "@/app/lib/i18n/dictionaries/en/receipt";
 import { home } from "@/app/lib/i18n/dictionaries/en/home";
 import { businessTypes } from "@/app/lib/i18n/dictionaries/en/business-types";
 import { notifications } from "@/app/lib/i18n/dictionaries/en/notifications";
+import { marketing } from "@/app/lib/i18n/dictionaries/en/marketing";
 
 export const en = {
   common,
@@ -24,4 +25,5 @@ export const en = {
   home,
   businessTypes,
   notifications,
+  marketing,
 };
