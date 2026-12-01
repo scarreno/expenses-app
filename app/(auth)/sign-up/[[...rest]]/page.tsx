@@ -8,8 +8,8 @@ export default function SignUpPage() {
     <main className="flex min-h-[70vh] flex-col items-center justify-center">
       <AuthMarketingHeader />
       <SignUp
-        forceRedirectUrl="/onboarding"
-        signInForceRedirectUrl="/onboarding"
+        fallbackRedirectUrl="/onboarding"
+        signInFallbackRedirectUrl="/onboarding"
         appearance={{
           theme: dark          
         }}

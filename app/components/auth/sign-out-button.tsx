@@ -11,7 +11,7 @@ type SignOutButtonProps = {
 
 export function SignOutButton({ dictionary }: SignOutButtonProps) {
   return (
-    <ClerkSignOutButton redirectUrl="/login">
+    <ClerkSignOutButton redirectUrl="/">
       <Button type="button" variant="outline" size="sm">
         {dictionary.common.signOut}
       </Button>

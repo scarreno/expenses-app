@@ -1,24 +1,43 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const isPublicRoute = createRouteMatcher([
-  "/login(.*)",
-  "/sign-up(.*)",
-  "/api/receipts/upload-file(.*)",
-]);
+import { hasCompletedOnboarding } from "@/app/lib/auth/onboarding-status";
+import {
+  isAuthPath,
+  isClerkHandshake,
+  isPublicPath,
+  resolveRouteAccess,
+  safeReturnPath,
+} from "@/app/lib/auth/route-access";
 
 export default clerkMiddleware(async (auth, request) => {
   const { userId } = await auth();
+  const { pathname, searchParams, origin } = request.nextUrl;
+  const handshake = isClerkHandshake(pathname, searchParams);
+  const returnPath = safeReturnPath(searchParams.get("redirect_url"), origin);
+  const shouldCheckOnboarding =
+    Boolean(userId) &&
+    !handshake &&
+    !pathname.startsWith("/api/") &&
+    (isAuthPath(pathname) || !isPublicPath(pathname));
 
-  const isAuthPage =
-    request.nextUrl.pathname.startsWith("/login") ||
-    request.nextUrl.pathname.startsWith("/sign-up");
+  const completed = userId && shouldCheckOnboarding
+    ? await hasCompletedOnboarding(userId)
+    : false;
 
-  if (userId && isAuthPage) {
-    return NextResponse.redirect(new URL("/onboarding", request.url));
+  const decision = resolveRouteAccess({
+    pathname,
+    isSignedIn: Boolean(userId),
+    hasCompletedOnboarding: completed,
+    returnPath,
+    isHandshake: handshake,
+  });
+
+  if (decision.action === "redirect") {
+    return NextResponse.redirect(new URL(decision.to, request.url));
   }
 
-  if (!isPublicRoute(request)) {
+  if (decision.action === "protect") {
     await auth.protect();
   }
 
