@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { APP_HOME_PATH } from "@/app/lib/auth/route-access";
+import { APP_ENTRY_PATH } from "@/app/lib/auth/route-access";
 import type { Dictionary } from "@/app/types/dictionary";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export function MarketingActions({
     return (
       <div className={className}>
         <Button asChild size={size}>
-          <Link href={APP_HOME_PATH}>{dictionary.marketing.actions.openApp}</Link>
+          <Link href={APP_ENTRY_PATH}>{dictionary.marketing.actions.openApp}</Link>
         </Button>
       </div>
     );
