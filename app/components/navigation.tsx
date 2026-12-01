@@ -16,6 +16,7 @@ import {
 
 import { SignOutButton } from "@/app/components/auth/sign-out-button";
 import { NotificationBell } from "@/app/components/notifications/notification-bell";
+import { APP_HOME_PATH } from "@/app/lib/auth/route-access";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -49,7 +50,7 @@ export function Navigation({ dictionary }: NavigationProps) {
   const userImage = user.imageUrl;
 
   const navigationLinks = [
-    { href: "/", label: dictionary.navigation.home, icon: IconHome },
+    { href: APP_HOME_PATH, label: dictionary.navigation.home, icon: IconHome },
     { href: "/upload", label: dictionary.navigation.upload, icon: IconUpload },
     { href: "/receipts", label: dictionary.navigation.receipts, icon: IconReceipt },
     { href: "/dashboard", label: dictionary.navigation.dashboard, icon: IconChartBar },
@@ -59,8 +60,8 @@ export function Navigation({ dictionary }: NavigationProps) {
   ];
 
   const isActiveLink = (href: string) => {
-    if (href === "/") {
-      return pathname === "/";
+    if (href === APP_HOME_PATH) {
+      return pathname === APP_HOME_PATH;
     }
 
     return pathname.startsWith(href);
@@ -139,7 +140,7 @@ export function Navigation({ dictionary }: NavigationProps) {
         </Sheet>
 
         <div className="flex items-center gap-2">
-          <Link href="/" className="text-sm font-semibold">
+          <Link href={APP_HOME_PATH} className="text-sm font-semibold">
             <strong className="text-lg font-semibold">{dictionary.common.appName}</strong>
           </Link>
           <NotificationBell dictionary={dictionary} />
