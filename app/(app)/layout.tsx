@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AppFooter } from "@/app/components/layout/app-footer";
 import { Navigation } from "@/app/components/navigation";
+import { redirectIfOnboardingRequired } from "@/app/lib/auth/onboarding-status";
 import { APP_HOME_PATH } from "@/app/lib/auth/route-access";
 import { getDictionary } from "@/app/lib/i18n/get-dictionary";
 import { getRequestLanguage } from "@/app/lib/i18n/get-request-language";
@@ -11,6 +12,8 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
+  await redirectIfOnboardingRequired();
+
   const language = await getRequestLanguage();
   const dictionary = getDictionary(language);
 

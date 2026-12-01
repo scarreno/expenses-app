@@ -1,34 +1,32 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { hasCompletedOnboarding } from "@/app/lib/auth/onboarding-status";
 import {
-  isAuthPath,
   isClerkHandshake,
-  isPublicPath,
+  REQUEST_PATH_HEADER,
   resolveRouteAccess,
   safeReturnPath,
 } from "@/app/lib/auth/route-access";
+
+function nextWithPath(request: NextRequest) {
+  const response = NextResponse.next();
+  response.headers.set(
+    REQUEST_PATH_HEADER,
+    `${request.nextUrl.pathname}${request.nextUrl.search}`
+  );
+
+  return response;
+}
 
 export default clerkMiddleware(async (auth, request) => {
   const { userId } = await auth();
   const { pathname, searchParams, origin } = request.nextUrl;
   const handshake = isClerkHandshake(pathname, searchParams);
   const returnPath = safeReturnPath(searchParams.get("redirect_url"), origin);
-  const shouldCheckOnboarding =
-    Boolean(userId) &&
-    !handshake &&
-    !pathname.startsWith("/api/") &&
-    (isAuthPath(pathname) || !isPublicPath(pathname));
-
-  const completed = userId && shouldCheckOnboarding
-    ? await hasCompletedOnboarding(userId)
-    : false;
 
   const decision = resolveRouteAccess({
     pathname,
     isSignedIn: Boolean(userId),
-    hasCompletedOnboarding: completed,
     returnPath,
     isHandshake: handshake,
   });
@@ -41,7 +39,7 @@ export default clerkMiddleware(async (auth, request) => {
     await auth.protect();
   }
 
-  return NextResponse.next();
+  return nextWithPath(request);
 });
 
 export const config = {

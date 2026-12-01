@@ -2,6 +2,9 @@ export const APP_HOME_PATH = "/home";
 export const APP_ENTRY_PATH = "/dashboard";
 export const ONBOARDING_PATH = "/onboarding";
 
+/** Set by the proxy so server components can recover the requested path. */
+export const REQUEST_PATH_HEADER = "x-pathname";
+
 const PUBLIC_PREFIXES = ["/login", "/sign-up", "/api/receipts/upload-file"] as const;
 
 export type RouteDecision =
@@ -94,39 +97,52 @@ function withReturnPath(path: string, returnPath: string | null) {
   return `${path}?${params.toString()}`;
 }
 
+/**
+ * Where the onboarding page sends a user after the database row exists.
+ * Existing users land on the safe return path, or the dashboard.
+ */
+export function resolveOnboardingDestination(returnPath: string | null) {
+  return returnPath ?? APP_ENTRY_PATH;
+}
+
+/**
+ * Database-backed gate for authenticated application pages.
+ * Incomplete users are sent through onboarding before those pages render.
+ */
+export function resolveOnboardingAccess(input: {
+  pathname: string;
+  hasCompletedOnboarding: boolean;
+}): RouteDecision {
+  if (input.hasCompletedOnboarding) {
+    return { action: "allow" };
+  }
+
+  return {
+    action: "redirect",
+    to: withReturnPath(ONBOARDING_PATH, safeReturnPath(input.pathname)),
+  };
+}
+
+/**
+ * Edge route gate. It only knows the Clerk session.
+ * Onboarding completion is decided later, where the database is available.
+ */
 export function resolveRouteAccess(input: {
   pathname: string;
   isSignedIn: boolean;
-  hasCompletedOnboarding: boolean;
   returnPath: string | null;
   isHandshake: boolean;
 }): RouteDecision {
-  const { pathname, isSignedIn, hasCompletedOnboarding, returnPath, isHandshake } = input;
+  const { pathname, isSignedIn, returnPath, isHandshake } = input;
 
   if (isHandshake) {
     return { action: "allow" };
   }
 
+  // Signed-in visitors must leave the auth screens. Onboarding provisions the
+  // user, then continues to the safe return path or the dashboard.
   if (isSignedIn && isAuthPath(pathname)) {
-    if (!hasCompletedOnboarding) {
-      return { action: "redirect", to: withReturnPath(ONBOARDING_PATH, returnPath) };
-    }
-
-    return { action: "redirect", to: returnPath ?? APP_ENTRY_PATH };
-  }
-
-  if (isSignedIn && pathname === ONBOARDING_PATH && hasCompletedOnboarding) {
-    return { action: "redirect", to: returnPath ?? APP_ENTRY_PATH };
-  }
-
-  if (
-    isSignedIn &&
-    !hasCompletedOnboarding &&
-    !isPublicPath(pathname) &&
-    !pathname.startsWith("/api/") &&
-    pathname !== ONBOARDING_PATH
-  ) {
-    return { action: "redirect", to: withReturnPath(ONBOARDING_PATH, pathname) };
+    return { action: "redirect", to: withReturnPath(ONBOARDING_PATH, returnPath) };
   }
 
   if (!isPublicPath(pathname)) {
