@@ -4,6 +4,8 @@ import {
   APP_ENTRY_PATH,
   APP_HOME_PATH,
   isPublicPath,
+  resolveOnboardingAccess,
+  resolveOnboardingDestination,
   resolveRouteAccess,
   safeReturnPath,
 } from "@/app/lib/auth/route-access";
@@ -14,7 +16,6 @@ function access(overrides: Partial<Parameters<typeof resolveRouteAccess>[0]> = {
   return resolveRouteAccess({
     pathname: "/",
     isSignedIn: false,
-    hasCompletedOnboarding: false,
     returnPath: null,
     isHandshake: false,
     ...overrides,
@@ -42,9 +43,7 @@ describe("resolveRouteAccess", () => {
   it("keeps the landing page public for signed-out and signed-in visitors", () => {
     expect(isPublicPath("/")).toBe(true);
     expect(access()).toEqual({ action: "allow" });
-    expect(access({ isSignedIn: true, hasCompletedOnboarding: true })).toEqual({
-      action: "allow",
-    });
+    expect(access({ isSignedIn: true })).toEqual({ action: "allow" });
   });
 
   it("lets signed-out visitors open login and sign-up", () => {
@@ -54,7 +53,7 @@ describe("resolveRouteAccess", () => {
     });
   });
 
-  it("sends a new session to onboarding and keeps a safe return path", () => {
+  it("sends a signed-in auth page through onboarding and keeps a safe return path", () => {
     expect(
       access({
         pathname: "/login",
@@ -65,25 +64,26 @@ describe("resolveRouteAccess", () => {
       action: "redirect",
       to: "/onboarding?redirect_url=%2Freceipts",
     });
-  });
-
-  it("sends a completed session to the return path or the dashboard", () => {
-    expect(APP_ENTRY_PATH).toBe("/dashboard");
     expect(
       access({
         pathname: "/sign-up",
         isSignedIn: true,
-        hasCompletedOnboarding: true,
         returnPath: "/upload",
       })
-    ).toEqual({ action: "redirect", to: "/upload" });
-    expect(
-      access({
-        pathname: "/login",
-        isSignedIn: true,
-        hasCompletedOnboarding: true,
-      })
-    ).toEqual({ action: "redirect", to: "/dashboard" });
+    ).toEqual({
+      action: "redirect",
+      to: "/onboarding?redirect_url=%2Fupload",
+    });
+    expect(access({ pathname: "/login", isSignedIn: true })).toEqual({
+      action: "redirect",
+      to: "/onboarding",
+    });
+  });
+
+  it("continues a provisioned user to the return path or the dashboard", () => {
+    expect(APP_ENTRY_PATH).toBe("/dashboard");
+    expect(resolveOnboardingDestination("/upload")).toBe("/upload");
+    expect(resolveOnboardingDestination(null)).toBe("/dashboard");
   });
 
   it("does not interrupt a Clerk handshake", () => {
@@ -96,31 +96,23 @@ describe("resolveRouteAccess", () => {
     ).toEqual({ action: "allow" });
   });
 
-  it("moves a finished user off onboarding and an unfinished user into it", () => {
-    expect(
-      access({
-        pathname: "/onboarding",
-        isSignedIn: true,
-        hasCompletedOnboarding: true,
-      })
-    ).toEqual({ action: "redirect", to: "/dashboard" });
-    expect(
-      access({
-        pathname: "/dashboard",
-        isSignedIn: true,
-        hasCompletedOnboarding: false,
-      })
-    ).toEqual({
-      action: "redirect",
-      to: "/onboarding?redirect_url=%2Fdashboard",
+  it("protects onboarding without deciding completion in the edge gate", () => {
+    expect(access({ pathname: "/onboarding", isSignedIn: true })).toEqual({
+      action: "protect",
     });
-    expect(
-      access({
-        pathname: "/onboarding",
-        isSignedIn: true,
-        hasCompletedOnboarding: false,
-      })
-    ).toEqual({ action: "protect" });
+    expect(access({ pathname: "/onboarding" })).toEqual({ action: "protect" });
+  });
+
+  it("keeps signed-in application routes behind session protection only", () => {
+    expect(access({ pathname: "/dashboard", isSignedIn: true })).toEqual({
+      action: "protect",
+    });
+    expect(access({ pathname: "/receipts/receipt-1", isSignedIn: true })).toEqual({
+      action: "protect",
+    });
+    expect(access({ pathname: "/api/receipts", isSignedIn: true })).toEqual({
+      action: "protect",
+    });
   });
 
   it("protects the application, dashboard, and private APIs", () => {
@@ -145,5 +137,73 @@ describe("resolveRouteAccess", () => {
     expect(isPublicPath("/login-help")).toBe(false);
     expect(isPublicPath("/home")).toBe(false);
     expect(isPublicPath("/api/receipts/upload-file-other")).toBe(false);
+  });
+});
+
+describe("resolveOnboardingAccess", () => {
+  it("lets a provisioned user open authenticated pages", () => {
+    expect(
+      resolveOnboardingAccess({
+        pathname: "/dashboard",
+        hasCompletedOnboarding: true,
+      })
+    ).toEqual({ action: "allow" });
+    expect(
+      resolveOnboardingAccess({
+        pathname: "/receipts/receipt-1",
+        hasCompletedOnboarding: true,
+      })
+    ).toEqual({ action: "allow" });
+  });
+
+  it("sends an unprovisioned user to onboarding with a safe return path", () => {
+    expect(
+      resolveOnboardingAccess({
+        pathname: "/dashboard",
+        hasCompletedOnboarding: false,
+      })
+    ).toEqual({
+      action: "redirect",
+      to: "/onboarding?redirect_url=%2Fdashboard",
+    });
+    expect(
+      resolveOnboardingAccess({
+        pathname: "/dashboard?month=10",
+        hasCompletedOnboarding: false,
+      })
+    ).toEqual({
+      action: "redirect",
+      to: "/onboarding?redirect_url=%2Fdashboard%3Fmonth%3D10",
+    });
+    expect(
+      resolveOnboardingAccess({
+        pathname: "/receipts/receipt-1",
+        hasCompletedOnboarding: false,
+      })
+    ).toEqual({
+      action: "redirect",
+      to: "/onboarding?redirect_url=%2Freceipts%2Freceipt-1",
+    });
+  });
+
+  it("drops unsafe return paths instead of forwarding them", () => {
+    expect(
+      resolveOnboardingAccess({
+        pathname: "https://evil.example/dashboard",
+        hasCompletedOnboarding: false,
+      })
+    ).toEqual({ action: "redirect", to: "/onboarding" });
+    expect(
+      resolveOnboardingAccess({
+        pathname: "/login",
+        hasCompletedOnboarding: false,
+      })
+    ).toEqual({ action: "redirect", to: "/onboarding" });
+    expect(
+      resolveOnboardingAccess({
+        pathname: "/onboarding",
+        hasCompletedOnboarding: false,
+      })
+    ).toEqual({ action: "redirect", to: "/onboarding" });
   });
 });

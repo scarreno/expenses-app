@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
+import { redirectIfOnboardingRequired } from "@/app/lib/auth/onboarding-status";
 import { prisma } from "@/app/lib/database/prisma";
 
 async function getCurrentUserData(userId: string) {
@@ -40,6 +41,8 @@ export async function getCurrentUserOrRedirect() {
   if (!userId) {
     redirect("/login");
   }
+
+  await redirectIfOnboardingRequired();
 
   return getCurrentUserData(userId);
 }

@@ -2,7 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { APP_ENTRY_PATH, safeReturnPath } from "@/app/lib/auth/route-access";
+import { resolveOnboardingDestination, safeReturnPath } from "@/app/lib/auth/route-access";
 import { prisma } from "@/app/lib/database/prisma";
 
 export default async function OnboardingPage({
@@ -29,5 +29,5 @@ export default async function OnboardingPage({
   const origin = host ? `${proto}://${host}` : undefined;
   const returnPath = safeReturnPath(params.redirect_url ?? null, origin);
 
-  redirect(returnPath ?? APP_ENTRY_PATH);
+  redirect(resolveOnboardingDestination(returnPath));
 }
