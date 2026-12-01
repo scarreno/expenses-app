@@ -1,6 +1,6 @@
 {
   "name": "expenses-app",
-  "version": "2.0.1",
+  "version": "2.2.0",
   "private": true,
   "scripts": {
     "dev": "concurrently --kill-others --names web,worker \"pnpm dev:web\" \"pnpm worker --daemon\"",
