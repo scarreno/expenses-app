@@ -4,6 +4,8 @@
 
 This is the Guarda tu Boleta application repository. The technical name remains `expenses-app`.
 
+Read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for architectural decisions and historical context. Use [README.md](README.md) for setup and operational guidance.
+
 The agent must inspect the existing codebase before making changes. Do not assume outdated documentation is correct.
 
 ## General rules
