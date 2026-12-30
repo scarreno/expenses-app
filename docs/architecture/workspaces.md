@@ -1,10 +1,20 @@
 # Personal and Shared Workspaces — Architecture Proposal
 
-Status: proposed, pending review. Target: v3.0.0. Epic #112; design #113.
+Status: architecture proposal; modular workspace direction agreed 2026-12-29, implementation details pending review. Target: v3.0.0. Epic #112; design #113.
 Reviewed staging on 2026-12-02. This is a design, not an implementation or security audit.
 
 ## Product
 One Clerk account can belong to many spaces. Each user has one private Personal space and can create named shared spaces (Casa, travel, business). A receipt belongs to exactly one workspace, not to a category or its uploader. Users choose the destination at upload; business types and item categories remain independent. No combined cross-space dashboard in MVP. UI is localized EN/ES.
+
+## Workspace module availability
+
+A workspace is a distinct financial context, not just a receipt filter. Personal and shared spaces use the same module implementations. Neither type hardcodes the allowed financial modules. Household consumption remains a specialized receipt-based experience; personal finance may emphasize transactions, obligations and accounts.
+
+- Separate membership, authorization capabilities and module availability. Module availability never grants access or replaces server-side membership checks.
+- Define a registry of implemented module keys and defaults. Persist workspace-specific configuration only for supported modules; owner manages availability. Existing and newly created spaces default to existing receipt functionality, preserving access after migration. Future modules are not required for v3.0.0.
+- The switcher changes explicit route context, dashboard and navigation. Disabled modules are hidden from normal navigation and direct feature routes/actions are handled consistently; preserve data and authorized historical/export access. Disabling is not deletion; background jobs and existing documents must not be orphaned. Define dependency and re-enable behavior before adding each module.
+- No cross-workspace aggregation in v3.0.0. Future inter-workspace transfers need explicit authorized reconciliation without exposing private records to shared members. See [financial domain](financial-domain.md).
+- #114 defines the minimal configuration representation; #119 owner management, #120 contextual navigation, #121 dashboard composition, #125 isolation and module lifecycle tests. Do not build unimplemented financial modules or generic plugin infrastructure in this release.
 
 ## Current code evidence
 - prisma/schema.prisma: Receipt.userId is nullable; Category unique by userId/code; ReceiptItem.category is a string; User.id is Clerk ID; UserSettings is personal. ProcessingJob has userId and unique receiptId, idempotency by userId/key; Notification has recipient userId.
