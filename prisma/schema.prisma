@@ -18,6 +18,10 @@ model Receipt {
   id            String        @id @default(uuid())
   userId String?
   user   User? @relation(fields: [userId], references: [id])
+  /// Transitional nullable workspace reference. Backfill belongs to #115.
+  /// Receipt.userId remains the uploader attribution and current ownership key.
+  workspaceId   String?
+  workspace     Workspace?    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   store         String?
   branch        String?
   purchaseDate  String?
@@ -38,6 +42,9 @@ model Receipt {
   items         ReceiptItem[]
   processingJob ProcessingJob?
   notifications Notification[]
+
+  @@index([workspaceId])
+  @@index([workspaceId, status, createdAt])
 }
 
 model ReceiptItem {
@@ -61,15 +68,86 @@ model User {
   categories     Category[]
   processingJobs ProcessingJob[]
   notifications  Notification[]
+  personalWorkspace            Workspace?            @relation("PersonalWorkspaceOwner")
+  workspaceMemberships         WorkspaceMember[]
+  sentWorkspaceInvitations     WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
+  acceptedWorkspaceInvitations WorkspaceInvitation[] @relation("WorkspaceInvitationAcceptor")
 
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
 
+/// Application-owned workspace. PERSONAL spaces have exactly one personalOwnerId.
+/// SHARED spaces must leave personalOwnerId null. Type/owner consistency is
+/// enforced by Workspace_personal_owner_check in the SQL migration.
+model Workspace {
+  id              String   @id @default(uuid())
+  name            String
+  type            String
+  personalOwnerId String?  @unique
+  /// Workspace-specific module availability. Independent of membership and roles.
+  /// Existing and new spaces default to the implemented receipts module.
+  enabledModules  String[] @default(["receipts"])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  personalOwner User?                 @relation("PersonalWorkspaceOwner", fields: [personalOwnerId], references: [id], onDelete: Restrict)
+  members       WorkspaceMember[]
+  invitations   WorkspaceInvitation[]
+  receipts      Receipt[]
+  categories    Category[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+/// Invitation tokens are stored only as tokenHash. A partial unique index in
+/// the SQL migration allows one PENDING invitation per workspace/email.
+/// Issue #122 must expire or otherwise resolve PENDING invitations whose
+/// expiresAt is in the past before a replacement invitation can be created.
+model WorkspaceInvitation {
+  id               String    @id @default(uuid())
+  workspaceId      String
+  inviterUserId    String
+  email            String
+  role             String
+  tokenHash        String    @unique
+  expiresAt        DateTime
+  status           String    @default("PENDING")
+  acceptedAt       DateTime?
+  acceptedByUserId String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  inviter    User      @relation("WorkspaceInvitationInviter", fields: [inviterUserId], references: [id], onDelete: Restrict)
+  acceptedBy User?     @relation("WorkspaceInvitationAcceptor", fields: [acceptedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, email, status])
+  @@index([email, status])
+}
+
 
 model Category {
   id          String   @id @default(uuid())
+  /// Transitional owner key. Keep userId and @@unique([userId, code]) until
+  /// categories become fully workspace-scoped. Revisit both after #115 backfill
+  /// and the later workspace-scoped category reads/writes.
   userId      String
+  /// Transitional nullable workspace reference. Backfill belongs to #115.
+  workspaceId String?
 
   code        String
   displayName String?
@@ -80,9 +158,12 @@ model Category {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id])
+  user      User       @relation(fields: [userId], references: [id])
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
 
   @@unique([userId, code])
+  @@unique([workspaceId, code])
+  @@index([workspaceId])
 }
 
 model UserSettings {
