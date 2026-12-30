@@ -1,12 +1,14 @@
 # Guarda tu Boleta — Project Context
 
-Last reviewed: 2026-12-02.
+Last reviewed: 2026-12-29.
 
 This document records architectural decisions and historical context, not agent instructions or installation steps. See [AGENTS.md](AGENTS.md) for agent rules and [README.md](README.md) for setup, features, and worker operation. Current code, configuration, and GitHub issues take precedence over historical notes. Never include secrets or personal receipt data here.
 
 ## Product direction
 
-Originally a personal household expense tracker (Expenses v2), the product is now branded Guarda tu Boleta. The technical repository name remains expenses-app. The goal is to make receipt capture, review, categorization, and household spending analysis useful to multiple users. A public marketing site is being introduced before a broader public launch; deployment alone does not establish legal or privacy readiness.
+Guarda tu Boleta (repository expenses-app) originated as a household purchase receipt and consumption tracker, including product-level analysis; personal fuel receipts were an exception. The current goal is private personal and family financial management, not commercial competition or public launch. Preserve the specialized receipt and household consumption experience while adding obligations, daily transactions, budgets, accounts, debts and savings incrementally.
+
+Use one modular application with personal and shared workspaces, an explicit workspace switcher and workspace-specific module availability. Keep identity, membership/capabilities and module availability separate. See [workspace architecture](docs/architecture/workspaces.md) and [financial domain](docs/architecture/financial-domain.md). Google Sheets remains the budgeting source until replacement is validated. Marketing work is deferred; security, privacy, backups, export and deletion remain important.
 
 ## Environment and release decisions
 
@@ -47,7 +49,7 @@ The worker is not started by a hosted Next.js build or server. GitHub Actions ru
 
 ## Next priorities
 
-Consult live GitHub issues before selecting work. The marketing roadmap includes navigation (#71), features (#72), screenshots (#73), FAQ (#74), contact (#75), footer (#76), SEO (#77), privacy (#78), terms (#79), account deletion (#80), data export (#81), security (#82), and compliance review (#83). These are roadmap references, not verified current issue states. Privacy, security, data lifecycle and legal readiness should be addressed before inviting the general public.
+Consult live GitHub issues before selecting work. The marketing roadmap includes navigation (#71), features (#72), screenshots (#73), FAQ (#74), contact (#75), footer (#76), SEO (#77), privacy (#78), terms (#79), account deletion (#80), data export (#81), security (#82), and compliance review (#83). These are roadmap references, not verified current issue states. Public launch and marketing are deferred. Prioritize security, privacy and data lifecycle for private use, then Workspaces and financial-domain design before #127 and #128. Preserve the existing receipt analytics roadmap; review legacy user-scoped issues against workspace ownership.
 
 Future product work includes household utility bills, purchase listings, accounts, budget management, improved period-based dashboards, and product-level consumption/inflation analytics. These are proposals, not implemented features.
 
